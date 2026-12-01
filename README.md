@@ -17,6 +17,7 @@ A NestJS module that auto-generates [AsyncAPI 3.0](https://www.asyncapi.com/docs
   - [Express vs Fastify](#express-vs-fastify)
   - [WebSocket gateways](#websocket-gateways)
   - [Microservices](#microservices)
+  - [Handlers without decorators](#handlers-without-decorators)
   - [Channel bindings (Kafka / AMQP)](#channel-bindings-kafka--amqp)
   - [Security schemes](#security-schemes)
 - [Document endpoints](#document-endpoints)
@@ -28,6 +29,7 @@ A NestJS module that auto-generates [AsyncAPI 3.0](https://www.asyncapi.com/docs
 ## Features
 
 - Decorate any controller / gateway / service method with `@AsyncApiSend` or `@AsyncApiReceive` and have it appear in the rendered document
+- `@SubscribeMessage`, `@MessagePattern` and `@EventPattern` handlers are documented even without an `@AsyncApi*` decorator, so a new handler cannot be missing from the document
 - DTO introspection via `@nestjs/swagger`'s `@ApiProperty` decorator — same workflow as the HTTP side
 - Outputs the AsyncAPI 3.0 document as **HTML, JSON, and YAML** from configurable routes
 - Works with **Express** and **Fastify** HTTP adapters
@@ -139,7 +141,7 @@ const app = await NestFactory.create<NestFastifyApplication>(
 
 ### WebSocket gateways
 
-`@SubscribeMessage()` methods on a `@WebSocketGateway()` class are picked up automatically. Mix `@AsyncApiSend` and `@AsyncApiReceive` to describe both directions of a duplex channel:
+`@SubscribeMessage()` methods on a `@WebSocketGateway()` class are documented automatically (see [Handlers without decorators](#handlers-without-decorators)). Mix `@AsyncApiSend` and `@AsyncApiReceive` to describe both directions of a duplex channel:
 
 ```typescript
 import { MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
@@ -191,6 +193,34 @@ class FelinesController {
     // ...
   }
 }
+```
+
+### Handlers without decorators
+
+`@SubscribeMessage()`, `@MessagePattern()` and `@EventPattern()` methods that have **no** `@AsyncApi*` decorator are documented as `receive` operations (the application receives the message):
+
+| Field | Source |
+|---|---|
+| Channel | The event name or pattern. Object patterns are serialised as JSON, e.g. `{"cmd":"ping"}` |
+| Message name | `<ClassName>_<methodName>` |
+| Payload | The `@MessageBody()` / `@Payload()` parameter type. Without a parameter decorator: the 2nd argument of a gateway handler, the 1st of a microservice handler. A DTO class becomes a `$ref`; `string`, `number` and `boolean` become inline schemas; an interface or inline type gives a message without a payload |
+
+```typescript
+@WebSocketGateway({ namespace: 'robots' })
+export class RobotGateway {
+  @SubscribeMessage('move_robot') // documented as receiveMoveRobot
+  move(@MessageBody() body: MoveRobotRequest) {}
+}
+```
+
+A method with any `@AsyncApi*` decorator is documented only from that decorator. Operations with the same action and channel (from several methods) are merged into one operation with all their messages.
+
+To turn the inference off:
+
+```typescript
+AsyncApiModule.createDocument(app, asyncApiOptions, {
+  inferUndecoratedHandlers: false,
+});
 ```
 
 ### Channel bindings (Kafka / AMQP)
