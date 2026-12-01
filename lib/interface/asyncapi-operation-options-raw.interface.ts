@@ -14,7 +14,8 @@ import { AsyncOperationPayload } from './asyncapi-operation-payload.interface';
  */
 export interface RawAsyncApiMessage
   extends Omit<AsyncMessageTraitObject, 'headers' | 'traits'> {
-  payload: { type: AsyncOperationPayload };
+  /** Absent when the payload type is unknown, e.g. an interface. */
+  payload?: { type: AsyncOperationPayload };
   headers?: {
     type: 'object';
     properties: Record<

@@ -78,7 +78,27 @@ export class AsyncapiTransformer {
           messages: messageRefs,
         };
 
-        operations[operationKey] = operation;
+        // Several methods can declare the same action on the same channel
+        // (for example an inferred handler and an explicit decorator). Merge
+        // their messages instead of letting the last one overwrite the rest.
+        const existing = operations[operationKey];
+        if (
+          existing &&
+          existing.action === action &&
+          existing.channel.$ref === operation.channel.$ref
+        ) {
+          const known = new Set((existing.messages ?? []).map((m) => m.$ref));
+          operations[operationKey] = {
+            ...operation,
+            ...existing,
+            messages: [
+              ...(existing.messages ?? []),
+              ...messageRefs.filter((m) => !known.has(m.$ref)),
+            ],
+          };
+        } else {
+          operations[operationKey] = operation;
+        }
       }
     }
 

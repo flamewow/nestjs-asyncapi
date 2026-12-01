@@ -9,6 +9,7 @@ import {
   exploreAsyncApiOperationMetadata,
   exploreControllerMetadata,
   exploreGatewayMetadata,
+  exploreUndecoratedHandlerMetadata,
 } from '../explorers';
 import { DenormalizedDoc, DenormalizedDocResolvers } from '../interface';
 
@@ -24,6 +25,7 @@ export class AsyncApiExplorer {
     modulePath?: string,
     globalPrefix?: string,
     operationIdFactory?: (controllerKey: string, methodKey: string) => string,
+    inferUndecoratedHandlers = true,
   ) {
     if (operationIdFactory) {
       this.operationIdFactory = operationIdFactory;
@@ -49,7 +51,12 @@ export class AsyncApiExplorer {
       ],
       security: [],
       tags: [],
-      operations: [exploreAsyncApiOperationMetadata],
+      operations: [
+        exploreAsyncApiOperationMetadata,
+        ...(inferUndecoratedHandlers
+          ? [exploreUndecoratedHandlerMetadata]
+          : []),
+      ],
     };
 
     return this.generateDenormalizedDocument(
@@ -90,6 +97,7 @@ export class AsyncApiExplorer {
               instance,
               prototype,
               targetCallback,
+              name,
             );
             if (!meta) {
               return operations;

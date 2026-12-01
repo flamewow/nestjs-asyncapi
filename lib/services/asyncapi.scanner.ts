@@ -38,6 +38,7 @@ export class AsyncapiScanner {
       extraModels = [],
       ignoreGlobalPrefix = false,
       operationIdFactory,
+      inferUndecoratedHandlers = true,
     } = options;
 
     const container: NestContainer = (app as any).container;
@@ -87,6 +88,7 @@ export class AsyncapiScanner {
             path,
             globalPrefix,
             operationIdFactory,
+            inferUndecoratedHandlers,
           ),
         ];
       },
@@ -114,6 +116,7 @@ export class AsyncapiScanner {
     modulePath?: string,
     globalPrefix?: string,
     operationIdFactory?: (controllerKey: string, methodKey: string) => string,
+    inferUndecoratedHandlers = true,
   ): DenormalizedDoc[] {
     const denormalizedArray = [...providers.values()].reduce(
       (denormalized, prov) => {
@@ -122,6 +125,7 @@ export class AsyncapiScanner {
           modulePath,
           globalPrefix,
           operationIdFactory,
+          inferUndecoratedHandlers,
         );
         return [...denormalized, ...object];
       },
