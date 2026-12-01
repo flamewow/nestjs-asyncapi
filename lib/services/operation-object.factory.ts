@@ -10,6 +10,12 @@ import {
   RawAsyncApiMessage,
 } from '../interface';
 
+const PRIMITIVE_SCHEMAS = new Map<unknown, SchemaObject>([
+  [String, { type: 'string' }],
+  [Number, { type: 'number' }],
+  [Boolean, { type: 'boolean' }],
+]);
+
 export class OperationObjectFactory {
   private readonly modelPropertiesAccessor = new ModelPropertiesAccessor();
   private readonly swaggerTypesMapper = new SwaggerTypesMapper();
@@ -38,8 +44,23 @@ export class OperationObjectFactory {
     raw: RawAsyncApiMessage,
     schemas: Record<string, SchemaObject>,
   ): { name: string; message: AsyncMessageObject } {
+    const { payload, ...rest } = raw;
+
+    // No usable type (absent, or `Object` from an interface or inline type):
+    // document the message without a payload instead of an empty schema.
+    if (!payload || payload.type === Object) {
+      return { name: raw.name, message: rest };
+    }
+
+    const primitive = PRIMITIVE_SCHEMAS.get(payload.type);
+    if (primitive) {
+      return {
+        name: raw.name,
+        message: { ...rest, payload: { ...primitive } },
+      };
+    }
+
     const dtoName = this.getDtoName(raw, schemas);
-    const { payload: _payload, ...rest } = raw;
 
     const message: AsyncMessageObject = {
       ...rest,
